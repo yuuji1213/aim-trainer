@@ -46,6 +46,16 @@ export function createRaidGame(scene, map) {
     endListeners.forEach((fn) => fn(g.stats, g.clock));
   }
 
+  // 진행 중인 판을 기록 없이 끝내고 대기 상태로 (일시정지 중 모드 변경용)
+  function abort() {
+    targets.forEach(hideTarget);
+    g.stats = freshStats();
+    g.lastHit = null;
+    g.clock = 0;
+    g.resumeTo = null;
+    g.state = 'idle';
+  }
+
   function pause() {
     if (g.state !== 'countdown' && g.state !== 'playing') return;
     g.resumeTo = g.state;
@@ -109,7 +119,7 @@ export function createRaidGame(scene, map) {
     get lastHit() { return g.lastHit; },
     get total() { return targets.length; },
     targets,
-    start, pause, resume, update, shoot,
+    start, abort, pause, resume, update, shoot,
     onEnd: (fn) => endListeners.push(fn),
   };
 }

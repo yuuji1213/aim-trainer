@@ -108,6 +108,11 @@ function placeAtSpawn() {
 }
 
 function setMode(next) {
+  // 일시정지 중에 바꾸면 진행 중이던 판은 기록 없이 끝냄
+  const prevGame = cur().game;
+  if (prevGame.state === 'paused' || prevGame.state === 'countdown' || prevGame.state === 'playing') {
+    prevGame.abort();
+  }
   mode = next;
   for (const [key, m] of Object.entries(MODES)) m.map.group.visible = key === mode;
   scene.background.setHex(cur().map.background);
@@ -175,9 +180,10 @@ function showOverlay() {
   const g = cur().game;
   const ended = g.state === 'ended' && lastResult;
   el.result.classList.toggle('hidden', !ended);
-  // 모드는 시작 전이나 결과 화면에서만 바꿀 수 있음
-  el.modeRow.classList.toggle('hidden', g.state === 'paused');
-  el.modeDesc.textContent = cur().desc;
+  // 모드는 시작 전·일시정지·결과 화면 어디서든 바꿀 수 있음
+  el.modeDesc.textContent = g.state === 'paused'
+    ? '다른 모드(또는 지금 모드)를 누르면 진행 중인 판은 기록 없이 끝나고 처음부터 시작합니다.'
+    : cur().desc;
 
   if (g.state === 'paused') {
     el.title.textContent = `${cur().name} · 일시정지`;

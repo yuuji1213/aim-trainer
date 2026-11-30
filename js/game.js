@@ -85,6 +85,17 @@ export function createGame(scene, worldMeshes, opts = {}) {
     endListeners.forEach((fn) => fn(g.stats));
   }
 
+  // 진행 중인 판을 기록 없이 끝내고 대기 상태로 (일시정지 중 모드 변경용)
+  function abort() {
+    targets.forEach(hideTarget);
+    g.stats = freshStats();
+    g.lastHit = null;
+    g.clock = 0;
+    g.timeLeft = FLICK.duration;
+    g.resumeTo = null;
+    g.state = 'idle';
+  }
+
   function pause() {
     if (g.state !== 'countdown' && g.state !== 'playing') return;
     g.resumeTo = g.state;
@@ -155,6 +166,7 @@ export function createGame(scene, worldMeshes, opts = {}) {
     get lastHit() { return g.lastHit; },
     targets,
     start,
+    abort,
     pause,
     resume,
     update,
