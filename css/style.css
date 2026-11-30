@@ -180,7 +180,9 @@ html, body {
 #overlay.hidden { display: none; }
 
 .panel {
-  width: min(440px, 90vw);
+  width: min(480px, 92vw);
+  max-height: 96vh;
+  overflow-y: auto;
   padding: 28px;
   background: #1c1f26;
   border: 1px solid #333a46;
@@ -229,3 +231,26 @@ html, body {
 }
 
 #start-btn:hover { background: #ff5c69; }
+
+/* 모드 선택 */
+.mode-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.mode-btn {
+  flex: 1;
+  padding: 8px 0;
+  background: #14171d;
+  color: #c8cfda;
+  border: 1px solid #333a46;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mode-btn.active {
+  background: #ff4655;
+  border-color: #ff4655;
+  color: #fff;
+}

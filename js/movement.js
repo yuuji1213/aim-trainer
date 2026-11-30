@@ -1,6 +1,6 @@
-// 이동: WASD, Shift 걷기, 가속·감속, 벽 충돌, 이동 중 탄 퍼짐 계산
+// 이동: WASD, Shift 걷기, Ctrl/C 앉기, 가속·감속, 벽 충돌, 이동 중 탄 퍼짐 계산
 import * as THREE from 'three';
-import { MOVE, ROOM, EYE_HEIGHT } from './config.js';
+import { MOVE, EYE_HEIGHT } from './config.js';
 
 const DEG = Math.PI / 180;
 
@@ -12,11 +12,16 @@ export function createMovement(camera) {
   const dv = new THREE.Vector3();
 
   // e.code는 한글 입력 상태에서도 'KeyW'처럼 자판 위치로 들어옴
-  const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'];
+  const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyC', 'ControlLeft', 'ControlRight'];
   let enabled = false;
+  let crouch = 0; // 0 = 서 있음, 1 = 완전히 앉음 (부드럽게 변함)
 
   document.addEventListener('keydown', (e) => {
-    if (!enabled || !MOVE_KEYS.includes(e.code)) return;
+    if (!enabled) return;
+    // 앉은 채로 누르는 Ctrl+S·Ctrl+D 같은 브라우저 단축키 막기
+    // (Ctrl+W·Ctrl+T처럼 브라우저가 예약한 키는 전체화면 + 키보드 잠금 상태에서만 막힘)
+    if (e.ctrlKey) e.preventDefault();
+    if (!MOVE_KEYS.includes(e.code)) return;
     keys.add(e.code);
     e.preventDefault();
   });
@@ -28,10 +33,46 @@ export function createMovement(camera) {
     if (!on) keys.clear();
   }
 
-  function reset() {
+  // 이동을 막는 상자 목록 [{ minX, maxX, minZ, maxZ }] — 맵마다 바뀜
+  let colliders = [];
+  function setColliders(list) {
+    colliders = list;
+  }
+
+  function reset(spawn = { x: 0, z: 0 }) {
     keys.clear();
     vel.set(0, 0, 0);
-    camera.position.set(0, EYE_HEIGHT, 0);
+    crouch = 0;
+    camera.position.set(spawn.x, EYE_HEIGHT, spawn.z);
+  }
+
+  // 원(플레이어)과 상자가 겹치면 밖으로 밀어내고, 그 방향 속도는 0
+  function resolveCollisions(p) {
+    const R = MOVE.radius;
+    for (const b of colliders) {
+      const cx = THREE.MathUtils.clamp(p.x, b.minX, b.maxX);
+      const cz = THREE.MathUtils.clamp(p.z, b.minZ, b.maxZ);
+      let dx = p.x - cx;
+      let dz = p.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= R * R) continue;
+      if (d2 > 1e-9) {
+        const d = Math.sqrt(d2);
+        dx /= d; dz /= d;
+        p.x = cx + dx * R;
+        p.z = cz + dz * R;
+      } else {
+        // 중심이 상자 안: 가장 가까운 면으로
+        const pen = [p.x - b.minX, b.maxX - p.x, p.z - b.minZ, b.maxZ - p.z];
+        const i = pen.indexOf(Math.min(...pen));
+        dx = i === 0 ? -1 : i === 1 ? 1 : 0;
+        dz = i === 2 ? -1 : i === 3 ? 1 : 0;
+        if (i === 0) p.x = b.minX - R; else if (i === 1) p.x = b.maxX + R;
+        else if (i === 2) p.z = b.minZ - R; else p.z = b.maxZ + R;
+      }
+      const into = vel.x * dx + vel.z * dz;
+      if (into < 0) { vel.x -= into * dx; vel.z -= into * dz; }
+    }
   }
 
   function update(dt, yawDeg) {
@@ -42,7 +83,12 @@ export function createMovement(camera) {
     // 앞 = (sin, 0, -cos), 오른쪽 = (cos, 0, sin)
     wish.set(Math.sin(yaw) * f + Math.cos(yaw) * r, 0, -Math.cos(yaw) * f + Math.sin(yaw) * r);
     const walking = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const maxSpeed = MOVE.runSpeed * (walking ? MOVE.walkRatio : 1);
+    const crouching = keys.has('ControlLeft') || keys.has('ControlRight') || keys.has('KeyC');
+    crouch = THREE.MathUtils.clamp(crouch + (crouching ? 1 : -1) * dt / MOVE.crouchTime, 0, 1);
+    camera.position.y = EYE_HEIGHT + (MOVE.crouchEyeHeight - EYE_HEIGHT) * crouch;
+    let ratio = walking ? MOVE.walkRatio : 1;
+    if (crouching) ratio = Math.min(ratio, MOVE.crouchRatio);
+    const maxSpeed = MOVE.runSpeed * ratio;
 
     if (wish.lengthSq() > 0) {
       // 대각선도 같은 최대 속도
@@ -60,14 +106,14 @@ export function createMovement(camera) {
       if (speed > 0) vel.multiplyScalar(next / speed);
     }
 
-    // 2) 이동 + 방 벽 충돌 (벽에 닿으면 그 방향 속도만 0)
+    // 2) 이동 + 충돌 (빠르게 움직여도 벽을 뚫지 않게 잘게 나눠서)
     const p = camera.position;
-    p.x += vel.x * dt;
-    p.z += vel.z * dt;
-    const lx = ROOM.width / 2 - MOVE.radius;
-    const lz = ROOM.depth / 2 - MOVE.radius;
-    if (p.x > lx || p.x < -lx) { p.x = THREE.MathUtils.clamp(p.x, -lx, lx); vel.x = 0; }
-    if (p.z > lz || p.z < -lz) { p.z = THREE.MathUtils.clamp(p.z, -lz, lz); vel.z = 0; }
+    const steps = Math.max(1, Math.ceil((vel.length() * dt) / 0.1));
+    for (let i = 0; i < steps; i++) {
+      p.x += (vel.x * dt) / steps;
+      p.z += (vel.z * dt) / steps;
+      resolveCollisions(p);
+    }
   }
 
   function speed() {
@@ -85,9 +131,18 @@ export function createMovement(camera) {
     return MOVE.spreadWalk + (MOVE.spreadRun - MOVE.spreadWalk) * t;
   }
 
+  // 앉아 있으면 탄 퍼짐 배율 (완전히 앉았을 때 0.85)
+  function spreadMultiplier() {
+    return 1 + (MOVE.crouchSpread - 1) * crouch;
+  }
+
   function accurate() {
     return speed() / MOVE.runSpeed < MOVE.accurateBelow;
   }
 
-  return { update, reset, setEnabled, speed, moveSpread, accurate, get keys() { return keys; } };
+  return {
+    update, reset, setEnabled, setColliders, speed, moveSpread, spreadMultiplier, accurate,
+    get crouching() { return crouch > 0.5; },
+    get keys() { return keys; },
+  };
 }

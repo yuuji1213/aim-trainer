@@ -23,15 +23,18 @@ function write(key, value) {
 }
 
 // 최고 기록: { kills, accuracy, headRate, avgKillMs, date }
-export function loadBest() {
-  return read(KEY_BEST);
+// mode: 'flick'(연습 모드) | 'stairs'(계단식 모드)
+const bestKey = (mode) => (mode === 'flick' ? KEY_BEST : `aimTrainer.${mode}.best`);
+
+export function loadBest(mode = 'flick') {
+  return read(bestKey(mode));
 }
 
 // 처치 수가 더 높으면 저장하고 true 반환
-export function saveIfBest(record) {
-  const best = loadBest();
+export function saveIfBest(record, mode = 'flick') {
+  const best = loadBest(mode);
   if (best && best.kills >= record.kills) return false;
-  write(KEY_BEST, record);
+  write(bestKey(mode), record);
   return true;
 }
 
@@ -42,4 +45,19 @@ export function loadSettings() {
 
 export function saveSettings(settings) {
   write(KEY_SETTINGS, { ...loadSettings(), ...settings });
+}
+
+// ── 실전 모드 (타임어택): 클리어 시간이 짧을수록 좋음 ──
+const KEY_RAID_BEST = 'aimTrainer.raid.best';
+
+// { time, accuracy, headRate, date }
+export function loadRaidBest() {
+  return read(KEY_RAID_BEST);
+}
+
+export function saveRaidIfBest(record) {
+  const best = loadRaidBest();
+  if (best && best.time <= record.time) return false;
+  write(KEY_RAID_BEST, record);
+  return true;
 }

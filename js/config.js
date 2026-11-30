@@ -132,4 +132,9 @@ export const MOVE = {
   spreadWalk: 3,
   spreadRun: 6,
   radius: 0.3,        // 플레이어 몸 반지름 (벽 충돌용, m)
+  // 앉기 (Ctrl 또는 C). Ctrl+W가 탭을 닫지 않도록 시작 시 전체화면 + 키보드 잠금 사용 (main.js)
+  crouchEyeHeight: 1.15, // 앉았을 때 눈높이 (m) — 임시값
+  crouchRatio: 0.5,      // 앉아서 이동 속도 = 달리기의 50% — 임시값 (출처 없음)
+  crouchTime: 0.12,      // 앉고 일어나는 데 걸리는 시간 (초) — 임시값
+  crouchSpread: 0.85,    // 앉으면 탄 퍼짐 × 0.85 (juanjosua/aim-trainer)
 };

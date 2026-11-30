@@ -47,8 +47,8 @@ export function createTarget(scene) {
 }
 
 // 지정 위치에 체력을 채워서 세운다
-export function placeTarget(target, x, z) {
-  target.group.position.set(x, 0, z);
+export function placeTarget(target, x, z, y = 0) {
+  target.group.position.set(x, y, z);
   // 표적이 항상 플레이어(원점)를 바라보게
   target.group.rotation.y = Math.atan2(-x, -z);
   target.hp = TARGET_HP;

@@ -31,7 +31,7 @@
 
   <!-- 플레이 중 HUD -->
   <div id="hud">
-    <div>처치 <span id="hud-kills">0</span></div>
+    <div><span id="hud-kills-label">처치</span> <span id="hud-kills">0</span></div>
     <div>명중률 <span id="hud-acc">-</span></div>
     <div>헤드샷 <span id="hud-head">-</span></div>
     <div>이동 <span id="hud-speed">0.0</span> m/s · <span id="hud-accurate" class="ok">정확</span></div>
@@ -43,17 +43,25 @@
     <div class="panel">
       <h1 id="overlay-title">연습 모드</h1>
 
+      <!-- 모드 선택 (시작 전·결과 화면에서만) -->
+      <div id="mode-row" class="mode-row">
+        <button id="mode-practice" class="mode-btn active">연습 모드</button>
+        <button id="mode-stairs" class="mode-btn">계단식 모드</button>
+        <button id="mode-raid" class="mode-btn">실전 모드</button>
+      </div>
+      <p id="mode-desc" class="hint"></p>
+
       <!-- 결과 (종료 시에만 표시) -->
       <div id="result" class="hidden">
         <div id="new-record" class="hidden">신기록!</div>
         <div class="result-main">
-          <div class="big" id="res-kills">0</div>
-          <div class="label">처치</div>
+          <div class="big" id="res-main">0</div>
+          <div class="label" id="res-main-label">처치</div>
         </div>
         <div class="result-grid">
           <div><span class="label">명중률</span><span id="res-acc">-</span></div>
           <div><span class="label">헤드샷률</span><span id="res-head">-</span></div>
-          <div><span class="label">평균 처치 시간</span><span id="res-ttk">-</span></div>
+          <div><span class="label" id="res-third-label">평균 처치 시간</span><span id="res-third">-</span></div>
           <div><span class="label">발사 / 명중</span><span id="res-shots">-</span></div>
         </div>
       </div>
@@ -69,8 +77,9 @@
       <p id="lock-hint" class="hint warn"></p>
 
       <p class="hint">
-        60초 동안 표적 3개를 최대한 많이 처치하세요. ESC를 누르면 일시정지됩니다.<br>
-        WASD 이동 · Shift 걷기 · 움직이면서 쏘면 부정확 (속도 27.5% 미만이면 정확)<br>
+        ESC를 누르면 일시정지됩니다.<br>
+        WASD 이동 · Shift 걷기 · Ctrl(또는 C) 앉기 · 움직이면서 쏘면 부정확 (속도 27.5% 미만이면 정확)<br>
+        시작하면 전체화면으로 바뀌어 Ctrl+W가 막힙니다. 전체화면 해제: Esc 길게 누르기<br>
         좌클릭: 짧게 = 1발, 누르고 있기 = 연사 (밴달 · 초당 9.75발 · 무한 탄창)<br>
         데미지: 머리 160 / 몸 40 / 다리 34 · 표적 체력 150
       </p>

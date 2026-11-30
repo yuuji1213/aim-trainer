@@ -10,7 +10,8 @@ function freshStats() {
 }
 
 // worldMeshes: 총알이 막히는 맵 표면(벽·바닥). 탄흔 위치 계산에도 사용
-export function createGame(scene, worldMeshes) {
+// opts.tiers: [{ z, y }] 이 있으면 표적이 그 단들 중 하나에 섬 (계단식 모드)
+export function createGame(scene, worldMeshes, opts = {}) {
   const targets = [];
   for (let i = 0; i < FLICK.targetCount; i++) targets.push(createTarget(scene));
 
@@ -31,7 +32,11 @@ export function createGame(scene, worldMeshes) {
 
   // 다른 표적, 그리고 자기 이전 자리와 겹치지 않는 위치 고르기
   function pickPosition(self) {
-    const { xMin, xMax, z } = FLICK.spawn;
+    const { xMin, xMax } = FLICK.spawn;
+    const tier = opts.tiers
+      ? opts.tiers[Math.floor(Math.random() * opts.tiers.length)]
+      : { z: FLICK.spawn.z, y: 0 };
+    const { z, y } = tier;
     const taken = [];
     for (const t of targets) {
       // 다른 표적: 서 있는 것만 피함
@@ -46,12 +51,12 @@ export function createGame(scene, worldMeshes) {
       const a = angleOf(x, z);
       if (taken.every((b) => Math.abs(a - b) >= FLICK.minAngleDeg)) break;
     }
-    return { x, z };
+    return { x, z, y };
   }
 
   function spawn(t) {
-    const { x, z } = pickPosition(t);
-    placeTarget(t, x, z);
+    const { x, z, y } = pickPosition(t);
+    placeTarget(t, x, z, y);
     t.spawnedAt = g.clock;
   }
 
