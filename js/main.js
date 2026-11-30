@@ -377,8 +377,8 @@ function loop(now) {
   const g = cur().game;
 
   g.update(dt);
-  // 카운트다운·플레이 중에만 이동 (일시정지·결과 화면에서는 멈춤)
-  if (g.state === 'countdown' || g.state === 'playing') movement.update(dt, input.state.yaw);
+  // 플레이 중에만 이동 (카운트다운·일시정지·결과 화면에서는 제자리. 시점 돌리기는 카운트다운 중에도 가능)
+  if (g.state === 'playing') movement.update(dt, input.state.yaw);
   input.applyTo(camera);
   camera.updateMatrixWorld();
   weapon.update(dt); // 연사 중이면 여기서 발사
