@@ -254,3 +254,18 @@ html, body {
   border-color: #ff4655;
   color: #fff;
 }
+
+/* 음량 슬라이더 */
+.row input[type="range"] {
+  width: 140px;
+  padding: 0;
+  accent-color: #ff4655;
+  background: none;
+  border: none;
+}
+.vol-num {
+  width: 28px;
+  font-size: 13px;
+  color: #c8cfda;
+  font-variant-numeric: tabular-nums;
+}

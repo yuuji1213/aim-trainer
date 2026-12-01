@@ -11,6 +11,7 @@ import { buildStairsMap, STAIR_TIERS } from './maps/stairs.js';
 import { createWeapon } from './weapon.js';
 import { createEffects } from './effects.js';
 import { createMovement } from './movement.js';
+import { createSound } from './sound.js';
 import { applyCrosshair } from './ui.js';
 import {
   loadBest, saveIfBest, loadRaidBest, saveRaidIfBest, loadSettings, saveSettings,
@@ -38,6 +39,8 @@ const el = {
   resShots: $('res-shots'),
   bestLine: $('best-line'),
   sens: $('sens-input'),
+  volume: $('volume-input'),
+  volumeLabel: $('volume-label'),
   startBtn: $('start-btn'),
   lockHint: $('lock-hint'),
   rawStatus: $('raw-status'),
@@ -57,6 +60,7 @@ const input = createInput(el.canvas);
 const weapon = createWeapon();
 const effects = createEffects(scene);
 const movement = createMovement(camera);
+const sound = createSound();
 weapon.setExtraSpread(() => movement.moveSpread());
 weapon.setSpreadMultiplier(() => movement.spreadMultiplier());
 applyCrosshair($('crosshair'));
@@ -137,6 +141,18 @@ function clampSens(v) {
 }
 input.state.sens = clampSens(parseFloat(loadSettings().sens ?? SENS_DEFAULT));
 el.sens.value = input.state.sens;
+
+// ── 설정 (총소리 음량, 0~100) ──
+const savedVol = Number(loadSettings().volume ?? 60);
+el.volume.value = savedVol;
+el.volumeLabel.textContent = savedVol;
+sound.setVolume(savedVol / 100);
+el.volume.addEventListener('input', () => {
+  const v = Number(el.volume.value);
+  el.volumeLabel.textContent = v;
+  sound.setVolume(v / 100);
+  saveSettings({ volume: v });
+});
 
 // ── 기록 ──
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : null);
@@ -234,6 +250,7 @@ el.startBtn.addEventListener('click', async () => {
   input.state.sens = clampSens(parseFloat(el.sens.value));
   el.sens.value = input.state.sens;
   saveSettings({ sens: input.state.sens });
+  sound.unlock();                     // 브라우저는 클릭 뒤에만 소리를 켤 수 있음
   const lock = input.requestLock();   // 클릭 직후 바로 요청 (사용자 동작이 필요한 기능)
   enterFullscreenAndLockKeys();
   const ok = await lock;
@@ -330,6 +347,7 @@ weapon.onFire((shot) => {
   const r = cur().game.shoot(_origin, _dir);
   if (!r) return;
   pressShots += 1;
+  sound.playShot();
 
   // 궤적 시작점: 화면에 보이는 총구 위치에서 카메라 앞 0.6m 지점
   weapon.muzzleNDC(_ndc);
